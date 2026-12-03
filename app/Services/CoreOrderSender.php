@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -61,6 +62,8 @@ class CoreOrderSender
     {
         return [
             'external_id' => (string) $order->id,
+            // ссылка на заказ в админке сайта; адрес сайта — из APP_URL (его нет в запросе у orders:resend)
+            'source_url' => rtrim(config('app.url'), '/').OrderResource::getUrl('view', ['record' => $order], isAbsolute: false),
             ...$order->only(['customer_name', 'phone', 'email', 'city', 'delivery_type', 'delivery_point', 'payment_method', 'comment']),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'product_id' => $item->core_id,
