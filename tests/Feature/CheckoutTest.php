@@ -60,6 +60,7 @@ class CheckoutTest extends TestCase
 
     public function test_order_is_saved_and_sent_to_core(): void
     {
+        config(['app.url' => 'https://shop.test']);
         Http::fake(['core.test/api/orders' => Http::response(['number' => 'ORD-261126-00007', 'total' => '1200.00', 'items' => []], 201)]);
 
         $this->get('/checkout')->assertOk()->assertSee('Павербанк')->assertSee('1 200 ₴');
@@ -77,6 +78,7 @@ class CheckoutTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request->hasHeader('X-Api-Key', 'secret')
             && $request['external_id'] === (string) $order->id
+            && $request['source_url'] === 'https://shop.test/admin/orders/'.$order->id
             && $request['items'] === [['product_id' => 555, 'quantity' => 2]]);
 
         $this->get(route('checkout.done'))
