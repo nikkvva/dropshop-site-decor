@@ -26,7 +26,7 @@ class CheckoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.core' => ['url' => 'http://core.test', 'key' => 'secret', 'category_id' => 1]]);
+        config(['services.core' => ['url' => 'http://core.test', 'key' => 'secret', 'category_ids' => ['1']]]);
 
         // Новая Почта знает одно отделение в Києві
         Http::fake(['api.novaposhta.ua/*' => fn (Request $r) => $this->npUp ? Http::response(['success' => true, 'data' => match ($r['calledMethod']) {

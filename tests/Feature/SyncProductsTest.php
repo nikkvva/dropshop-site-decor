@@ -16,7 +16,7 @@ class SyncProductsTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.core' => ['url' => 'http://core.test', 'key' => 'secret', 'category_id' => 5]]);
+        config(['services.core' => ['url' => 'http://core.test', 'key' => 'secret', 'category_ids' => ['5']]]);
     }
 
     private function item(int $id, array $override = []): array
@@ -80,6 +80,37 @@ class SyncProductsTest extends TestCase
         $this->artisan('products:sync')->assertFailed();
 
         $this->assertTrue(Product::firstWhere('core_id', 1)->is_available); // магазин не опустел
+    }
+
+    public function test_it_merges_several_categories(): void
+    {
+        config(['services.core.category_ids' => ['5', '7']]);
+        Http::fake([
+            'core.test/api/categories/5/products?page=1' => Http::response($this->page([$this->item(1), $this->item(2)], 1, 1)),
+            // товар 2 есть в обеих категориях (например, подкатегория выбрана вместе с родителем)
+            'core.test/api/categories/7/products?page=1' => Http::response($this->page([$this->item(2), $this->item(3, ['category_id' => 7])], 1, 1)),
+        ]);
+        Product::create(['core_id' => 9, 'slug' => 'old-9', 'name' => 'Старий', 'price' => '1.00', 'is_available' => true]);
+
+        $this->artisan('products:sync')->expectsOutputToContain('Товаров: 3. Пропали из категорий: 1.')->assertSuccessful();
+
+        $this->assertSame(4, Product::count());
+        $this->assertSame(7, Product::firstWhere('core_id', 3)->core_category_id);
+        $this->assertFalse(Product::firstWhere('core_id', 9)->is_available); // нет ни в одной категории
+    }
+
+    public function test_one_empty_category_hides_nothing(): void
+    {
+        config(['services.core.category_ids' => ['5', '7']]);
+        Http::fake([
+            'core.test/api/categories/5/products*' => Http::response($this->page([$this->item(1)], 1, 1)),
+            'core.test/api/categories/7/products*' => Http::response($this->page([], 1, 1)),
+        ]);
+        Product::create(['core_id' => 9, 'slug' => 'old-9', 'name' => 'Старий', 'price' => '1.00', 'is_available' => true]);
+
+        $this->artisan('products:sync')->assertFailed();
+
+        $this->assertTrue(Product::firstWhere('core_id', 9)->is_available); // сбой одной категории не прячет товары
     }
 
     public function test_rename_keeps_slug(): void
