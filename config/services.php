@@ -28,11 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // dropshop-core: каталог, откуда сайт берёт товары своей категории и куда шлёт заказы.
+    // dropshop-core: каталог, откуда сайт берёт товары своих категорий и куда шлёт заказы.
+    // CORE_CATEGORY_IDS=752,759 — несколько категорий через запятую; старое CORE_CATEGORY_ID тоже работает.
     'core' => [
         'url' => env('CORE_URL'),
         'key' => env('CORE_API_KEY'),
-        'category_id' => env('CORE_CATEGORY_ID'),
+        'category_ids' => array_values(array_filter(array_map('trim',
+            explode(',', (string) env('CORE_CATEGORY_IDS', env('CORE_CATEGORY_ID', '')))))),
     ],
 
     // Подсказки адреса на оформлении заказа. Ключ необязателен: API отвечает и без него.
